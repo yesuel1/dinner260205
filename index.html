@@ -3,27 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>오늘 저녁 뭐 먹지?</title>
+  <title>오늘의 저녁 운세 🔮</title>
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap');
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
-      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: #1a1a2e;
+      font-family: 'Noto Sans KR', sans-serif;
+      background: #0f0a1e;
       color: #e0e0e0;
       min-height: 100vh;
       overflow-x: hidden;
+      position: relative;
+    }
+
+    canvas#stars {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      pointer-events: none;
     }
 
     /* Progress Bar */
     .progress-bar {
       position: fixed;
-      top: 0;
-      left: 0;
+      top: 0; left: 0;
       height: 4px;
-      background: linear-gradient(90deg, #e94560, #ff6b6b);
-      transition: width 0.4s ease;
+      background: linear-gradient(90deg, #7b2ff7, #ffd700, #e94560);
+      transition: width 0.5s ease;
       z-index: 100;
+      box-shadow: 0 0 12px rgba(255, 215, 0, 0.5);
     }
 
     /* Screens */
@@ -34,163 +44,247 @@
       align-items: center;
       justify-content: center;
       padding: 40px 24px;
-      animation: fadeIn 0.4s ease;
+      position: relative;
+      z-index: 1;
     }
-
-    .screen.active {
-      display: flex;
-    }
+    .screen.active { display: flex; animation: fadeIn 0.6s ease; }
 
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(20px); }
+      from { opacity: 0; transform: translateY(30px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Intro Screen */
-    .intro-emoji {
-      font-size: 4rem;
-      margin-bottom: 20px;
-      animation: bounce 2s infinite;
+    /* ===== INTRO ===== */
+    .intro-orb {
+      font-size: 5rem;
+      margin-bottom: 24px;
+      animation: float 3s ease-in-out infinite;
+      filter: drop-shadow(0 0 30px rgba(123, 47, 247, 0.6));
     }
-
-    @keyframes bounce {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-12px); }
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-16px) rotate(5deg); }
     }
 
     .intro-title {
-      font-size: 2.4rem;
+      font-size: 2.6rem;
       font-weight: 800;
-      background: linear-gradient(135deg, #e94560, #ff6b6b, #ffc371);
+      background: linear-gradient(135deg, #ffd700, #e94560, #7b2ff7);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
-      margin-bottom: 12px;
+      margin-bottom: 16px;
       text-align: center;
     }
 
     .intro-sub {
-      color: #8888a0;
+      color: #9988bb;
       font-size: 1.05rem;
-      margin-bottom: 40px;
+      margin-bottom: 16px;
       text-align: center;
+      line-height: 1.6;
+    }
+
+    .intro-hint {
+      color: #665588;
+      font-size: 0.85rem;
+      margin-bottom: 40px;
+      font-style: italic;
     }
 
     .btn-start {
-      padding: 16px 48px;
-      border: none;
+      padding: 18px 52px;
+      border: 2px solid #ffd700;
       border-radius: 50px;
-      background: linear-gradient(135deg, #e94560, #ff6b6b);
-      color: #fff;
+      background: linear-gradient(135deg, rgba(123,47,247,0.3), rgba(255,215,0,0.15));
+      color: #ffd700;
       font-size: 1.15rem;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s;
-    }
-
-    .btn-start:hover {
-      transform: scale(1.05);
-      box-shadow: 0 8px 30px rgba(233, 69, 96, 0.4);
-    }
-
-    /* Step Screens */
-    .step-num {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: #e94560;
+      transition: all 0.3s;
       letter-spacing: 2px;
-      text-transform: uppercase;
-      margin-bottom: 12px;
+    }
+    .btn-start:hover {
+      background: linear-gradient(135deg, #7b2ff7, #ffd700);
+      color: #0f0a1e;
+      box-shadow: 0 0 40px rgba(255, 215, 0, 0.4);
+      transform: scale(1.05);
+    }
+
+    /* ===== STEP SCREENS ===== */
+    .step-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #ffd700;
+      letter-spacing: 3px;
+      margin-bottom: 8px;
     }
 
     .step-question {
       font-size: 1.8rem;
       font-weight: 700;
       color: #fff;
-      margin-bottom: 40px;
+      margin-bottom: 12px;
       text-align: center;
     }
 
-    .options {
+    .step-mood-msg {
+      color: #bb99dd;
+      font-size: 0.92rem;
+      margin-bottom: 36px;
+      min-height: 24px;
+      transition: opacity 0.3s;
+      text-align: center;
+      font-style: italic;
+    }
+
+    /* Tarot Cards */
+    .tarot-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
       gap: 16px;
-      max-width: 700px;
+      max-width: 720px;
       width: 100%;
+      perspective: 1000px;
     }
 
-    .option-card {
-      background: #16213e;
-      border: 2px solid transparent;
-      border-radius: 16px;
-      padding: 24px 16px;
-      text-align: center;
+    .tarot-card {
+      position: relative;
+      height: 180px;
       cursor: pointer;
-      transition: all 0.2s;
+      transform-style: preserve-3d;
+      transition: transform 0.6s;
+    }
+    .tarot-card:hover { transform: rotateY(180deg); }
+    .tarot-card.revealed { transform: rotateY(180deg); }
+    .tarot-card.selected {
+      transform: rotateY(180deg) scale(1.05);
+    }
+    .tarot-card.selected .tarot-front {
+      box-shadow: 0 0 30px rgba(255, 215, 0, 0.6), inset 0 0 20px rgba(255, 215, 0, 0.1);
+      border-color: #ffd700;
     }
 
-    .option-card:hover {
-      border-color: #e94560;
-      transform: translateY(-4px);
-      box-shadow: 0 8px 24px rgba(233, 69, 96, 0.15);
+    .tarot-back, .tarot-front {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #3a2a5c;
+      transition: border-color 0.3s, box-shadow 0.3s;
     }
 
-    .option-card.selected {
-      border-color: #e94560;
-      background: rgba(233, 69, 96, 0.1);
+    .tarot-back {
+      background: linear-gradient(145deg, #1a1040, #2d1b69);
+      background-image:
+        radial-gradient(circle at 30% 30%, rgba(255,215,0,0.08) 0%, transparent 50%),
+        radial-gradient(circle at 70% 70%, rgba(123,47,247,0.1) 0%, transparent 50%);
+    }
+    .tarot-back-symbol {
+      font-size: 2.5rem;
+      opacity: 0.5;
+    }
+    .tarot-back-text {
+      font-size: 0.7rem;
+      color: #554477;
+      margin-top: 8px;
+      letter-spacing: 2px;
     }
 
-    .option-emoji {
-      font-size: 2.4rem;
+    .tarot-front {
+      background: linear-gradient(145deg, #1e1245, #2d1b69);
+      transform: rotateY(180deg);
+      padding: 16px;
+    }
+    .tarot-front-emoji {
+      font-size: 2.6rem;
       margin-bottom: 10px;
-      display: block;
     }
-
-    .option-label {
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: #d0d0e0;
+    .tarot-front-label {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #e8d8ff;
     }
 
     .btn-back {
       margin-top: 32px;
       padding: 10px 28px;
-      border: 1px solid #444;
+      border: 1px solid #3a2a5c;
       border-radius: 24px;
       background: transparent;
-      color: #888;
+      color: #665588;
       font-size: 0.88rem;
       cursor: pointer;
       transition: all 0.2s;
     }
+    .btn-back:hover { border-color: #9988bb; color: #bb99dd; }
 
-    .btn-back:hover {
-      border-color: #888;
-      color: #ccc;
+    /* ===== LOADING ===== */
+    .loading-orb {
+      font-size: 4rem;
+      animation: spin-glow 2s ease-in-out infinite;
+    }
+    @keyframes spin-glow {
+      0% { transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 20px rgba(123,47,247,0.5)); }
+      50% { transform: rotate(180deg) scale(1.15); filter: drop-shadow(0 0 40px rgba(255,215,0,0.8)); }
+      100% { transform: rotate(360deg) scale(1); filter: drop-shadow(0 0 20px rgba(123,47,247,0.5)); }
+    }
+    .loading-text {
+      margin-top: 24px;
+      font-size: 1.1rem;
+      color: #bb99dd;
+      animation: pulse-text 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse-text {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+    .loading-dots::after {
+      content: '';
+      animation: dots 1.5s steps(3) infinite;
+    }
+    @keyframes dots {
+      0% { content: ''; }
+      33% { content: '.'; }
+      66% { content: '..'; }
+      100% { content: '...'; }
     }
 
-    /* Result Screen */
-    .result-header {
+    /* ===== RESULT ===== */
+    .fortune-msg {
+      max-width: 600px;
       text-align: center;
+      font-size: 1.15rem;
+      line-height: 1.8;
+      color: #ddccff;
       margin-bottom: 12px;
+      font-style: italic;
     }
+    .fortune-msg::before { content: '"'; color: #ffd700; font-size: 1.5rem; }
+    .fortune-msg::after { content: '"'; color: #ffd700; font-size: 1.5rem; }
 
-    .result-emoji {
-      font-size: 3rem;
-      margin-bottom: 12px;
+    .luck-score {
+      margin: 20px 0 8px;
+      font-size: 0.85rem;
+      color: #9988bb;
     }
-
-    .result-title {
-      font-size: 1.6rem;
-      font-weight: 700;
-      color: #fff;
-      margin-bottom: 6px;
+    .luck-bar-wrap {
+      width: 200px;
+      height: 8px;
+      background: #1a1040;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 28px;
     }
-
-    .result-sub {
-      color: #8888a0;
-      font-size: 0.92rem;
-      margin-bottom: 36px;
+    .luck-bar {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #7b2ff7, #ffd700);
+      transition: width 1.5s ease;
     }
 
     .result-tags {
@@ -200,260 +294,441 @@
       justify-content: center;
       margin-bottom: 32px;
     }
-
     .result-tag {
       padding: 6px 16px;
       border-radius: 20px;
       font-size: 0.82rem;
       font-weight: 600;
-      background: rgba(233, 69, 96, 0.12);
-      color: #ff6b6b;
+      background: rgba(123, 47, 247, 0.15);
+      color: #bb99dd;
+      border: 1px solid #3a2a5c;
     }
 
     .result-cards {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 20px;
       max-width: 900px;
       width: 100%;
-      margin-bottom: 40px;
+      margin-bottom: 32px;
+      perspective: 1000px;
     }
 
-    .menu-card {
-      background: #16213e;
-      border-radius: 16px;
-      padding: 28px;
+    .menu-tarot {
+      height: 320px;
       position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.8s ease;
+    }
+    .menu-tarot.flipped { transform: rotateY(180deg); }
+
+    .menu-tarot-back, .menu-tarot-front {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      backface-visibility: hidden;
       overflow: hidden;
-      transition: transform 0.2s;
     }
 
-    .menu-card::before {
+    .menu-tarot-back {
+      background: linear-gradient(145deg, #1a1040, #2d1b69);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #3a2a5c;
+    }
+    .menu-tarot-back-icon { font-size: 3rem; opacity: 0.4; }
+    .menu-tarot-back-num {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: #554477;
+      letter-spacing: 3px;
+    }
+
+    .menu-tarot-front {
+      background: linear-gradient(145deg, #1e1245, #251560);
+      transform: rotateY(180deg);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      border: 2px solid #ffd700;
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.15);
+    }
+    .menu-tarot-front::before {
       content: '';
       position: absolute;
       top: 0; left: 0; right: 0;
       height: 4px;
-      background: linear-gradient(90deg, #e94560, #ff6b6b);
+      background: linear-gradient(90deg, #7b2ff7, #ffd700);
     }
 
-    .menu-card:hover {
-      transform: translateY(-4px);
+    .mtf-emoji { font-size: 2.4rem; margin-bottom: 12px; }
+    .mtf-name {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #ffd700;
+      margin-bottom: 10px;
     }
-
-    .menu-card-emoji {
-      font-size: 2.2rem;
-      margin-bottom: 12px;
-    }
-
-    .menu-card-name {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: #fff;
-      margin-bottom: 8px;
-    }
-
-    .menu-card-desc {
-      font-size: 0.9rem;
+    .mtf-desc {
+      font-size: 0.88rem;
       line-height: 1.6;
-      color: #a0a0b8;
-      margin-bottom: 12px;
+      color: #b0a0c8;
+      flex: 1;
+    }
+    .mtf-fortune {
+      font-size: 0.8rem;
+      color: #bb99dd;
+      font-style: italic;
+      border-top: 1px solid #3a2a5c;
+      padding-top: 12px;
+      margin-top: 12px;
     }
 
-    .menu-card-reason {
-      font-size: 0.82rem;
-      color: #ff6b6b;
-      font-weight: 600;
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
     }
 
-    .btn-retry {
-      padding: 14px 40px;
-      border: 2px solid #e94560;
+    .btn-retry, .btn-share {
+      padding: 14px 36px;
       border-radius: 50px;
-      background: transparent;
-      color: #e94560;
-      font-size: 1rem;
+      font-size: 0.95rem;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: all 0.3s;
+    }
+    .btn-retry {
+      border: 2px solid #7b2ff7;
+      background: transparent;
+      color: #bb99dd;
+    }
+    .btn-retry:hover { background: #7b2ff7; color: #fff; }
+
+    .btn-share {
+      border: 2px solid #ffd700;
+      background: linear-gradient(135deg, rgba(255,215,0,0.15), rgba(123,47,247,0.1));
+      color: #ffd700;
+    }
+    .btn-share:hover {
+      background: #ffd700;
+      color: #0f0a1e;
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
     }
 
-    .btn-retry:hover {
-      background: #e94560;
-      color: #fff;
+    .share-toast {
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #2d1b69;
+      color: #ffd700;
+      padding: 14px 28px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1px solid #ffd700;
+      opacity: 0;
+      transition: all 0.4s ease;
+      z-index: 200;
+    }
+    .share-toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
     }
 
     @media (max-width: 600px) {
-      .intro-title { font-size: 1.8rem; }
+      .intro-title { font-size: 1.9rem; }
       .step-question { font-size: 1.4rem; }
-      .options { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
-      .option-card { padding: 18px 12px; }
-      .option-emoji { font-size: 1.8rem; }
+      .tarot-grid { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
+      .tarot-card { height: 150px; }
       .result-cards { grid-template-columns: 1fr; }
+      .menu-tarot { height: 300px; }
     }
   </style>
 </head>
 <body>
 
+  <canvas id="stars"></canvas>
   <div class="progress-bar" id="progressBar"></div>
 
   <!-- Intro -->
   <div class="screen active" id="screen-intro">
-    <div class="intro-emoji">🍽️</div>
-    <h1 class="intro-title">오늘 저녁 뭐 먹지?</h1>
-    <p class="intro-sub">3가지 질문에 답하면 딱 맞는 메뉴를 추천해드려요</p>
-    <button class="btn-start" onclick="goTo(1)">시작하기</button>
+    <div class="intro-orb">🔮</div>
+    <h1 class="intro-title">오늘의 저녁 운세</h1>
+    <p class="intro-sub">당신의 마음을 읽고<br>운명의 저녁 메뉴를 점쳐드립니다</p>
+    <p class="intro-hint">- 카드를 뒤집어 당신의 선택을 알려주세요 -</p>
+    <button class="btn-start" onclick="goTo(1)">운명의 저녁을 만나보세요</button>
   </div>
 
   <!-- Step 1: Mood -->
   <div class="screen" id="screen-1">
-    <div class="step-num">STEP 1 / 3</div>
-    <h2 class="step-question">지금 기분이 어때요?</h2>
-    <div class="options" id="options-mood"></div>
+    <div class="step-label">✦ STEP 1 / 3 ✦</div>
+    <h2 class="step-question">마음의 소리를 들어볼게요...</h2>
+    <p class="step-mood-msg" id="moodMsg1">&nbsp;</p>
+    <div class="tarot-grid" id="options-mood"></div>
     <button class="btn-back" onclick="goTo(0)">← 처음으로</button>
   </div>
 
   <!-- Step 2: Food Type -->
   <div class="screen" id="screen-2">
-    <div class="step-num">STEP 2 / 3</div>
-    <h2 class="step-question">어떤 음식이 당겨요?</h2>
-    <div class="options" id="options-food"></div>
+    <div class="step-label">✦ STEP 2 / 3 ✦</div>
+    <h2 class="step-question">당신의 영혼이 원하는 맛은...</h2>
+    <p class="step-mood-msg" id="moodMsg2">&nbsp;</p>
+    <div class="tarot-grid" id="options-food"></div>
     <button class="btn-back" onclick="goTo(1)">← 이전으로</button>
   </div>
 
   <!-- Step 3: Companion -->
   <div class="screen" id="screen-3">
-    <div class="step-num">STEP 3 / 3</div>
-    <h2 class="step-question">누구와 함께 먹나요?</h2>
-    <div class="options" id="options-companion"></div>
+    <div class="step-label">✦ STEP 3 / 3 ✦</div>
+    <h2 class="step-question">오늘 저녁의 동반자는...</h2>
+    <p class="step-mood-msg" id="moodMsg3">&nbsp;</p>
+    <div class="tarot-grid" id="options-companion"></div>
     <button class="btn-back" onclick="goTo(2)">← 이전으로</button>
+  </div>
+
+  <!-- Loading -->
+  <div class="screen" id="screen-loading">
+    <div class="loading-orb">🔮</div>
+    <p class="loading-text">별자리를 읽는 중<span class="loading-dots"></span></p>
   </div>
 
   <!-- Result -->
   <div class="screen" id="screen-result">
-    <div class="result-header">
-      <div class="result-emoji">✨</div>
-      <div class="result-title">이런 메뉴 어때요?</div>
-    </div>
-    <div class="result-sub" id="resultSub"></div>
+    <div style="font-size:2.4rem; margin-bottom:16px;">✨🔮✨</div>
+    <h2 style="font-size:1.5rem; font-weight:800; color:#ffd700; margin-bottom:20px;">오늘의 저녁 운세</h2>
+    <p class="fortune-msg" id="fortuneMsg"></p>
+    <p class="luck-score" id="luckLabel"></p>
+    <div class="luck-bar-wrap"><div class="luck-bar" id="luckBar"></div></div>
     <div class="result-tags" id="resultTags"></div>
     <div class="result-cards" id="resultCards"></div>
-    <button class="btn-retry" onclick="reset()">다시 추천받기</button>
+    <div class="btn-group">
+      <button class="btn-retry" onclick="reset()">다시 점치기 🔮</button>
+      <button class="btn-share" onclick="share()">내 운세 공유 ✨</button>
+    </div>
   </div>
 
+  <div class="share-toast" id="shareToast">📋 클립보드에 복사되었어요!</div>
+
   <script>
-    // State
+    // ===== STARFIELD =====
+    const canvas = document.getElementById('stars');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function initStars() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      particles = [];
+      for (let i = 0; i < 80; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 2 + 0.5,
+          dx: (Math.random() - 0.5) * 0.3,
+          dy: (Math.random() - 0.5) * 0.3,
+          alpha: Math.random() * 0.6 + 0.2,
+          pulse: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function drawStars() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        p.x += p.dx;
+        p.y += p.dy;
+        p.pulse += 0.02;
+        if (p.x < 0) p.x = canvas.width;
+        if (p.x > canvas.width) p.x = 0;
+        if (p.y < 0) p.y = canvas.height;
+        if (p.y > canvas.height) p.y = 0;
+        const a = p.alpha * (0.5 + 0.5 * Math.sin(p.pulse));
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 215, 120, ${a})`;
+        ctx.fill();
+      });
+      requestAnimationFrame(drawStars);
+    }
+
+    initStars();
+    drawStars();
+    window.addEventListener('resize', initStars);
+
+    // ===== STATE =====
     const state = { mood: null, food: null, companion: null };
 
-    // Options data
+    // ===== DATA =====
     const moods = [
-      { key: 'happy', emoji: '😊', label: '기쁨' },
-      { key: 'sad', emoji: '😢', label: '우울' },
-      { key: 'tired', emoji: '😴', label: '피곤' },
-      { key: 'stressed', emoji: '😤', label: '스트레스' },
-      { key: 'relaxed', emoji: '😌', label: '편안' }
+      { key: 'happy', emoji: '😊', label: '기쁨', back: '☀️' },
+      { key: 'sad', emoji: '😢', label: '우울', back: '🌧️' },
+      { key: 'tired', emoji: '😴', label: '피곤', back: '🌙' },
+      { key: 'stressed', emoji: '😤', label: '스트레스', back: '⚡' },
+      { key: 'relaxed', emoji: '😌', label: '편안', back: '🍃' }
     ];
 
     const foods = [
-      { key: 'spicy', emoji: '🌶️', label: '매운거' },
-      { key: 'soup', emoji: '🍲', label: '국물' },
-      { key: 'meat', emoji: '🥩', label: '고기' },
-      { key: 'noodle', emoji: '🍜', label: '면' },
-      { key: 'light', emoji: '🥗', label: '가벼운거' },
-      { key: 'hearty', emoji: '🍚', label: '든든한거' }
+      { key: 'spicy', emoji: '🌶️', label: '매운거', back: '🔥' },
+      { key: 'soup', emoji: '🍲', label: '국물', back: '💧' },
+      { key: 'meat', emoji: '🥩', label: '고기', back: '🪨' },
+      { key: 'noodle', emoji: '🍜', label: '면', back: '🌀' },
+      { key: 'light', emoji: '🥗', label: '가벼운거', back: '🌿' },
+      { key: 'hearty', emoji: '🍚', label: '든든한거', back: '🏔️' }
     ];
 
     const companions = [
-      { key: 'alone', emoji: '🧑', label: '혼밥' },
-      { key: 'date', emoji: '💑', label: '연인' },
-      { key: 'family', emoji: '👨‍👩‍👧‍👦', label: '가족' },
-      { key: 'friends', emoji: '👫', label: '친구' },
-      { key: 'work', emoji: '🏢', label: '회식' }
+      { key: 'alone', emoji: '🧑', label: '혼밥', back: '🌟' },
+      { key: 'date', emoji: '💑', label: '연인', back: '💫' },
+      { key: 'family', emoji: '👨‍👩‍👧‍👦', label: '가족', back: '🏠' },
+      { key: 'friends', emoji: '👫', label: '친구', back: '🎉' },
+      { key: 'work', emoji: '🏢', label: '회식', back: '🍻' }
     ];
 
-    // Menu database
+    const moodMessages = {
+      happy: '좋은 일이 있었나봐요! 오늘 저녁도 특별하게 ✨',
+      sad: '괜찮아요, 맛있는 저녁이 위로가 될 거예요 🤗',
+      tired: '고생했어요. 오늘은 제가 골라드릴게요 💪',
+      stressed: '한 숨 돌리고, 맛있는 거 먹어요 🌿',
+      relaxed: '여유로운 저녁, 뭘 먹어도 맛있을 거예요 😊'
+    };
+
     const menus = [
-      // Spicy
-      { name: '김치찌개', emoji: '🫕', desc: '돼지고기와 잘 익은 김치로 끓인 얼큰한 찌개. 밥 한 공기가 순식간에 사라집니다.', tags: ['spicy', 'soup'], mood: ['stressed', 'sad', 'happy'], companion: ['alone', 'family', 'friends', 'work'] },
-      { name: '떡볶이', emoji: '🍢', desc: '쫄깃한 떡과 매콤달콤한 고추장 소스의 조합. 간식으로도 한 끼로도 충분합니다.', tags: ['spicy'], mood: ['happy', 'stressed', 'sad'], companion: ['alone', 'friends'] },
-      { name: '마라탕', emoji: '🌶️', desc: '얼얼한 마라 소스에 각종 재료를 골라 넣는 중국식 매운탕. 입이 불타오릅니다.', tags: ['spicy', 'soup'], mood: ['stressed', 'happy'], companion: ['friends', 'alone'] },
-      { name: '닭볶음탕', emoji: '🍗', desc: '매콤한 양념에 감자, 당근과 함께 푹 끓인 닭 요리. 온 가족이 좋아합니다.', tags: ['spicy', 'meat'], mood: ['happy', 'relaxed', 'tired'], companion: ['family', 'friends', 'work'] },
-      { name: '제육볶음', emoji: '🥘', desc: '고추장 양념에 볶은 돼지고기. 매콤하고 달콤한 맛이 밥도둑입니다.', tags: ['spicy', 'meat'], mood: ['stressed', 'tired', 'happy'], companion: ['alone', 'friends', 'work'] },
-      { name: '불닭볶음면', emoji: '🍜', desc: '화끈한 매운맛의 볶음면. 도전 정신을 자극하는 강렬한 한 그릇.', tags: ['spicy', 'noodle'], mood: ['stressed', 'happy'], companion: ['alone', 'friends'] },
-      { name: '짬뽕', emoji: '🍲', desc: '해산물 가득, 얼큰한 국물의 중화요리. 추운 날 속이 확 풀립니다.', tags: ['spicy', 'noodle', 'soup'], mood: ['tired', 'sad', 'stressed'], companion: ['alone', 'friends', 'work'] },
-      { name: '낙곱새', emoji: '🔥', desc: '낙지, 곱창, 새우의 매콤한 조합. 친구들과 나눠먹기 딱 좋은 메뉴.', tags: ['spicy', 'meat'], mood: ['happy', 'stressed'], companion: ['friends', 'work', 'date'] },
-
-      // Soup
-      { name: '된장찌개', emoji: '🫕', desc: '구수한 된장에 두부, 호박을 넣어 끓인 한국의 소울푸드. 마음이 편해집니다.', tags: ['soup'], mood: ['sad', 'tired', 'relaxed'], companion: ['alone', 'family'] },
-      { name: '삼계탕', emoji: '🐔', desc: '인삼과 대추를 넣어 푹 고은 닭백숙. 지친 몸에 원기를 보충해줍니다.', tags: ['soup', 'meat'], mood: ['tired', 'sad'], companion: ['alone', 'family', 'date'] },
-      { name: '소머리국밥', emoji: '🥣', desc: '진한 사골 육수에 소고기를 듬뿍. 든든하면서도 깊은 맛이 일품.', tags: ['soup', 'meat', 'hearty'], mood: ['tired', 'sad', 'relaxed'], companion: ['alone', 'work'] },
-      { name: '수제비', emoji: '🍜', desc: '쫄깃한 밀가루 반죽을 뜯어 넣은 맑은 국물. 집밥의 정석입니다.', tags: ['soup', 'noodle'], mood: ['sad', 'relaxed', 'tired'], companion: ['alone', 'family'] },
-      { name: '떡국', emoji: '🍲', desc: '쫀득한 떡과 맑은 소고기 국물. 따뜻하면서도 든든한 한 그릇.', tags: ['soup', 'hearty'], mood: ['relaxed', 'sad', 'tired'], companion: ['alone', 'family'] },
-      { name: '미역국', emoji: '🥣', desc: '소고기 미역국의 깊은 감칠맛. 생일이 아니어도 먹고 싶은 국.', tags: ['soup', 'light'], mood: ['sad', 'relaxed', 'tired'], companion: ['alone', 'family'] },
-      { name: '클램차우더', emoji: '🍲', desc: '크리미한 조개 수프. 빵과 함께 먹으면 분위기 있는 저녁이 됩니다.', tags: ['soup', 'light'], mood: ['relaxed', 'happy'], companion: ['date', 'alone'] },
-
-      // Meat
-      { name: '삼겹살 구이', emoji: '🥓', desc: '두툼한 삼겹살을 직화로 구워 상추에 싸먹는 한국의 국민 메뉴.', tags: ['meat'], mood: ['happy', 'stressed', 'relaxed'], companion: ['friends', 'work', 'family'] },
-      { name: '소고기 스테이크', emoji: '🥩', desc: '미디엄 레어로 구운 스테이크. 특별한 날 분위기를 높여줍니다.', tags: ['meat'], mood: ['happy', 'relaxed'], companion: ['date', 'family'] },
-      { name: '치킨', emoji: '🍗', desc: '바삭한 후라이드 또는 양념 치킨. 맥주와의 궁합은 말할 것도 없죠.', tags: ['meat'], mood: ['happy', 'stressed', 'relaxed', 'sad'], companion: ['alone', 'friends', 'family'] },
-      { name: '불고기', emoji: '🥘', desc: '달콤한 간장 양념에 재운 소고기. 남녀노소 누구나 좋아하는 만능 메뉴.', tags: ['meat', 'hearty'], mood: ['happy', 'relaxed'], companion: ['family', 'date', 'friends'] },
-      { name: '족발', emoji: '🦶', desc: '쫄깃한 족발에 새우젓 한 점. 소주와 함께하면 환상의 조합.', tags: ['meat'], mood: ['happy', 'stressed'], companion: ['friends', 'work'] },
-      { name: '양갈비', emoji: '🍖', desc: '허브 향이 가득한 양갈비 구이. 이국적인 맛으로 기분 전환.', tags: ['meat'], mood: ['happy', 'relaxed', 'stressed'], companion: ['date', 'friends'] },
-      { name: '돈카츠', emoji: '🍱', desc: '바삭하게 튀긴 두툼한 돼지고기 커틀릿. 소스를 뿌려 한입 가득.', tags: ['meat', 'hearty'], mood: ['happy', 'tired', 'relaxed'], companion: ['alone', 'date', 'friends'] },
-
-      // Noodle
-      { name: '칼국수', emoji: '🍜', desc: '손으로 직접 썬 면발과 시원한 국물. 후루룩 넘기면 속이 편해집니다.', tags: ['noodle', 'soup'], mood: ['tired', 'sad', 'relaxed'], companion: ['alone', 'family'] },
-      { name: '비빔냉면', emoji: '🍝', desc: '매콤새콤한 양념에 비벼 먹는 쫄깃한 냉면. 입맛을 돋워줍니다.', tags: ['noodle', 'spicy', 'light'], mood: ['tired', 'stressed', 'happy'], companion: ['alone', 'friends'] },
-      { name: '크림파스타', emoji: '🍝', desc: '부드러운 크림소스와 알덴테 면발의 조화. 로맨틱한 저녁에 딱.', tags: ['noodle'], mood: ['relaxed', 'happy'], companion: ['date', 'alone'] },
-      { name: '라멘', emoji: '🍜', desc: '진한 돈코츠 육수에 차슈를 올린 일본식 라멘. 한 그릇의 행복.', tags: ['noodle', 'soup', 'meat'], mood: ['tired', 'sad', 'relaxed'], companion: ['alone', 'friends'] },
-      { name: '잔치국수', emoji: '🍜', desc: '멸치 육수에 소면을 말아 김치와 함께. 소박하지만 따뜻한 한 끼.', tags: ['noodle', 'soup', 'light'], mood: ['sad', 'relaxed', 'tired'], companion: ['alone', 'family'] },
-      { name: '짜장면', emoji: '🍜', desc: '달콤짭짤한 춘장 소스에 면을 비벼 먹는 국민 중식. 단무지는 필수.', tags: ['noodle', 'hearty'], mood: ['happy', 'sad', 'tired'], companion: ['alone', 'family', 'friends'] },
-      { name: '쌀국수', emoji: '🍜', desc: '깔끔한 소고기 육수에 부드러운 쌀면. 라임을 짜 넣으면 완벽한 한 그릇.', tags: ['noodle', 'soup', 'light'], mood: ['tired', 'relaxed'], companion: ['alone', 'date'] },
-      { name: '봉골레 파스타', emoji: '🍝', desc: '바지락의 깊은 맛과 마늘 올리브오일의 풍미. 와인과 함께하면 최고.', tags: ['noodle', 'light'], mood: ['relaxed', 'happy'], companion: ['date', 'friends'] },
-
-      // Light
-      { name: '포케 보울', emoji: '🥗', desc: '신선한 회와 아보카도, 채소를 밥 위에 올린 하와이안 보울.', tags: ['light'], mood: ['relaxed', 'happy', 'tired'], companion: ['alone', 'date'] },
-      { name: '샐러드 + 수프', emoji: '🥗', desc: '신선한 채소 샐러드와 따뜻한 수프 세트. 가볍지만 영양 만점.', tags: ['light', 'soup'], mood: ['relaxed', 'tired'], companion: ['alone', 'date'] },
-      { name: '월남쌈', emoji: '🥬', desc: '신선한 채소와 새우를 라이스페이퍼에 싸서. 가볍고 건강한 선택.', tags: ['light'], mood: ['relaxed', 'happy'], companion: ['friends', 'date', 'family'] },
-      { name: '두부김치', emoji: '🧈', desc: '부드러운 순두부와 볶은 김치의 조화. 가볍지만 속이 든든합니다.', tags: ['light', 'spicy'], mood: ['relaxed', 'tired', 'sad'], companion: ['alone', 'family'] },
-      { name: '오니기리 + 우동', emoji: '🍙', desc: '간편한 주먹밥과 따뜻한 우동. 가볍게 먹기 좋은 일식 세트.', tags: ['light', 'soup', 'noodle'], mood: ['tired', 'sad'], companion: ['alone'] },
-      { name: '카프레제 샐러드', emoji: '🍅', desc: '모짜렐라 치즈와 토마토, 바질의 이탈리안 클래식. 와인 안주로도 좋습니다.', tags: ['light'], mood: ['relaxed', 'happy'], companion: ['date'] },
-
-      // Hearty
-      { name: '김치볶음밥', emoji: '🍳', desc: '잘 익은 김치와 밥을 볶아 계란 프라이를 올린 간단하지만 완벽한 한 끼.', tags: ['hearty', 'spicy'], mood: ['tired', 'sad', 'stressed'], companion: ['alone'] },
-      { name: '비빔밥', emoji: '🍚', desc: '갖은 나물과 고추장을 쓱쓱 비빈 한국의 대표 건강식. 영양 밸런스 최고.', tags: ['hearty'], mood: ['relaxed', 'happy', 'tired'], companion: ['alone', 'family', 'date'] },
-      { name: '카레라이스', emoji: '🍛', desc: '진한 카레 소스에 밥을 곁들인 일본식 커리. 온 가족 인기 메뉴.', tags: ['hearty'], mood: ['tired', 'relaxed', 'happy'], companion: ['alone', 'family'] },
-      { name: '덮밥 (규동)', emoji: '🍚', desc: '달콤짭짤한 소고기를 밥 위에 올린 일본식 덮밥. 빠르고 든든합니다.', tags: ['hearty', 'meat'], mood: ['tired', 'sad'], companion: ['alone', 'friends'] },
-      { name: '순대국밥', emoji: '🥣', desc: '돼지 내장과 순대를 넣은 진한 국밥. 속이 확 풀리는 서민의 맛.', tags: ['hearty', 'soup', 'meat'], mood: ['tired', 'stressed', 'sad'], companion: ['alone', 'work'] },
-      { name: '오므라이스', emoji: '🍳', desc: '부드러운 달걀로 감싼 볶음밥에 케첩 소스. 남녀노소 모두에게 사랑받는 메뉴.', tags: ['hearty'], mood: ['happy', 'sad', 'relaxed'], companion: ['alone', 'date', 'family'] },
-      { name: '갈비탕', emoji: '🍖', desc: '소갈비를 푹 고아낸 진한 국물. 보양식으로도 손색없는 든든한 한 그릇.', tags: ['hearty', 'soup', 'meat'], mood: ['tired', 'sad', 'relaxed'], companion: ['family', 'alone', 'date'] },
-      { name: '부대찌개', emoji: '🫕', desc: '햄, 소시지, 라면, 떡 등을 넣고 끓인 얼큰한 찌개. 함께 나눠먹는 재미.', tags: ['hearty', 'spicy', 'soup'], mood: ['happy', 'stressed'], companion: ['friends', 'family', 'work'] },
+      { name: '김치찌개', emoji: '🫕', desc: '돼지고기와 잘 익은 김치로 끓인 얼큰한 찌개. 밥 한 공기가 순식간에 사라집니다.', tags: ['spicy','soup'], mood: ['stressed','sad','happy'], companion: ['alone','family','friends','work'] },
+      { name: '떡볶이', emoji: '🍢', desc: '쫄깃한 떡과 매콤달콤한 고추장 소스의 조합. 간식으로도 한 끼로도 충분합니다.', tags: ['spicy'], mood: ['happy','stressed','sad'], companion: ['alone','friends'] },
+      { name: '마라탕', emoji: '🌶️', desc: '얼얼한 마라 소스에 각종 재료를 골라 넣는 중국식 매운탕. 입이 불타오릅니다.', tags: ['spicy','soup'], mood: ['stressed','happy'], companion: ['friends','alone'] },
+      { name: '닭볶음탕', emoji: '🍗', desc: '매콤한 양념에 감자, 당근과 함께 푹 끓인 닭 요리. 온 가족이 좋아합니다.', tags: ['spicy','meat'], mood: ['happy','relaxed','tired'], companion: ['family','friends','work'] },
+      { name: '제육볶음', emoji: '🥘', desc: '고추장 양념에 볶은 돼지고기. 매콤하고 달콤한 맛이 밥도둑입니다.', tags: ['spicy','meat'], mood: ['stressed','tired','happy'], companion: ['alone','friends','work'] },
+      { name: '불닭볶음면', emoji: '🍜', desc: '화끈한 매운맛의 볶음면. 도전 정신을 자극하는 강렬한 한 그릇.', tags: ['spicy','noodle'], mood: ['stressed','happy'], companion: ['alone','friends'] },
+      { name: '짬뽕', emoji: '🍲', desc: '해산물 가득, 얼큰한 국물의 중화요리. 추운 날 속이 확 풀립니다.', tags: ['spicy','noodle','soup'], mood: ['tired','sad','stressed'], companion: ['alone','friends','work'] },
+      { name: '낙곱새', emoji: '🔥', desc: '낙지, 곱창, 새우의 매콤한 조합. 친구들과 나눠먹기 딱 좋은 메뉴.', tags: ['spicy','meat'], mood: ['happy','stressed'], companion: ['friends','work','date'] },
+      { name: '된장찌개', emoji: '🫕', desc: '구수한 된장에 두부, 호박을 넣어 끓인 한국의 소울푸드. 마음이 편해집니다.', tags: ['soup'], mood: ['sad','tired','relaxed'], companion: ['alone','family'] },
+      { name: '삼계탕', emoji: '🐔', desc: '인삼과 대추를 넣어 푹 고은 닭백숙. 지친 몸에 원기를 보충해줍니다.', tags: ['soup','meat'], mood: ['tired','sad'], companion: ['alone','family','date'] },
+      { name: '소머리국밥', emoji: '🥣', desc: '진한 사골 육수에 소고기를 듬뿍. 든든하면서도 깊은 맛이 일품.', tags: ['soup','meat','hearty'], mood: ['tired','sad','relaxed'], companion: ['alone','work'] },
+      { name: '수제비', emoji: '🍜', desc: '쫄깃한 밀가루 반죽을 뜯어 넣은 맑은 국물. 집밥의 정석입니다.', tags: ['soup','noodle'], mood: ['sad','relaxed','tired'], companion: ['alone','family'] },
+      { name: '떡국', emoji: '🍲', desc: '쫀득한 떡과 맑은 소고기 국물. 따뜻하면서도 든든한 한 그릇.', tags: ['soup','hearty'], mood: ['relaxed','sad','tired'], companion: ['alone','family'] },
+      { name: '미역국', emoji: '🥣', desc: '소고기 미역국의 깊은 감칠맛. 생일이 아니어도 먹고 싶은 국.', tags: ['soup','light'], mood: ['sad','relaxed','tired'], companion: ['alone','family'] },
+      { name: '클램차우더', emoji: '🍲', desc: '크리미한 조개 수프. 빵과 함께 먹으면 분위기 있는 저녁이 됩니다.', tags: ['soup','light'], mood: ['relaxed','happy'], companion: ['date','alone'] },
+      { name: '삼겹살 구이', emoji: '🥓', desc: '두툼한 삼겹살을 직화로 구워 상추에 싸먹는 한국의 국민 메뉴.', tags: ['meat'], mood: ['happy','stressed','relaxed'], companion: ['friends','work','family'] },
+      { name: '소고기 스테이크', emoji: '🥩', desc: '미디엄 레어로 구운 스테이크. 특별한 날 분위기를 높여줍니다.', tags: ['meat'], mood: ['happy','relaxed'], companion: ['date','family'] },
+      { name: '치킨', emoji: '🍗', desc: '바삭한 후라이드 또는 양념 치킨. 맥주와의 궁합은 말할 것도 없죠.', tags: ['meat'], mood: ['happy','stressed','relaxed','sad'], companion: ['alone','friends','family'] },
+      { name: '불고기', emoji: '🥘', desc: '달콤한 간장 양념에 재운 소고기. 남녀노소 누구나 좋아하는 만능 메뉴.', tags: ['meat','hearty'], mood: ['happy','relaxed'], companion: ['family','date','friends'] },
+      { name: '족발', emoji: '🦶', desc: '쫄깃한 족발에 새우젓 한 점. 소주와 함께하면 환상의 조합.', tags: ['meat'], mood: ['happy','stressed'], companion: ['friends','work'] },
+      { name: '양갈비', emoji: '🍖', desc: '허브 향이 가득한 양갈비 구이. 이국적인 맛으로 기분 전환.', tags: ['meat'], mood: ['happy','relaxed','stressed'], companion: ['date','friends'] },
+      { name: '돈카츠', emoji: '🍱', desc: '바삭하게 튀긴 두툼한 돼지고기 커틀릿. 소스를 뿌려 한입 가득.', tags: ['meat','hearty'], mood: ['happy','tired','relaxed'], companion: ['alone','date','friends'] },
+      { name: '칼국수', emoji: '🍜', desc: '손으로 직접 썬 면발과 시원한 국물. 후루룩 넘기면 속이 편해집니다.', tags: ['noodle','soup'], mood: ['tired','sad','relaxed'], companion: ['alone','family'] },
+      { name: '비빔냉면', emoji: '🍝', desc: '매콤새콤한 양념에 비벼 먹는 쫄깃한 냉면. 입맛을 돋워줍니다.', tags: ['noodle','spicy','light'], mood: ['tired','stressed','happy'], companion: ['alone','friends'] },
+      { name: '크림파스타', emoji: '🍝', desc: '부드러운 크림소스와 알덴테 면발의 조화. 로맨틱한 저녁에 딱.', tags: ['noodle'], mood: ['relaxed','happy'], companion: ['date','alone'] },
+      { name: '라멘', emoji: '🍜', desc: '진한 돈코츠 육수에 차슈를 올린 일본식 라멘. 한 그릇의 행복.', tags: ['noodle','soup','meat'], mood: ['tired','sad','relaxed'], companion: ['alone','friends'] },
+      { name: '잔치국수', emoji: '🍜', desc: '멸치 육수에 소면을 말아 김치와 함께. 소박하지만 따뜻한 한 끼.', tags: ['noodle','soup','light'], mood: ['sad','relaxed','tired'], companion: ['alone','family'] },
+      { name: '짜장면', emoji: '🍜', desc: '달콤짭짤한 춘장 소스에 면을 비벼 먹는 국민 중식. 단무지는 필수.', tags: ['noodle','hearty'], mood: ['happy','sad','tired'], companion: ['alone','family','friends'] },
+      { name: '쌀국수', emoji: '🍜', desc: '깔끔한 소고기 육수에 부드러운 쌀면. 라임을 짜 넣으면 완벽한 한 그릇.', tags: ['noodle','soup','light'], mood: ['tired','relaxed'], companion: ['alone','date'] },
+      { name: '봉골레 파스타', emoji: '🍝', desc: '바지락의 깊은 맛과 마늘 올리브오일의 풍미. 와인과 함께하면 최고.', tags: ['noodle','light'], mood: ['relaxed','happy'], companion: ['date','friends'] },
+      { name: '포케 보울', emoji: '🥗', desc: '신선한 회와 아보카도, 채소를 밥 위에 올린 하와이안 보울.', tags: ['light'], mood: ['relaxed','happy','tired'], companion: ['alone','date'] },
+      { name: '샐러드 + 수프', emoji: '🥗', desc: '신선한 채소 샐러드와 따뜻한 수프 세트. 가볍지만 영양 만점.', tags: ['light','soup'], mood: ['relaxed','tired'], companion: ['alone','date'] },
+      { name: '월남쌈', emoji: '🥬', desc: '신선한 채소와 새우를 라이스페이퍼에 싸서. 가볍고 건강한 선택.', tags: ['light'], mood: ['relaxed','happy'], companion: ['friends','date','family'] },
+      { name: '두부김치', emoji: '🧈', desc: '부드러운 순두부와 볶은 김치의 조화. 가볍지만 속이 든든합니다.', tags: ['light','spicy'], mood: ['relaxed','tired','sad'], companion: ['alone','family'] },
+      { name: '오니기리 + 우동', emoji: '🍙', desc: '간편한 주먹밥과 따뜻한 우동. 가볍게 먹기 좋은 일식 세트.', tags: ['light','soup','noodle'], mood: ['tired','sad'], companion: ['alone'] },
+      { name: '카프레제 샐러드', emoji: '🍅', desc: '모짜렐라 치즈와 토마토, 바질의 이탈리안 클래식. 와인 안주로도 좋습니다.', tags: ['light'], mood: ['relaxed','happy'], companion: ['date'] },
+      { name: '김치볶음밥', emoji: '🍳', desc: '잘 익은 김치와 밥을 볶아 계란 프라이를 올린 간단하지만 완벽한 한 끼.', tags: ['hearty','spicy'], mood: ['tired','sad','stressed'], companion: ['alone'] },
+      { name: '비빔밥', emoji: '🍚', desc: '갖은 나물과 고추장을 쓱쓱 비빈 한국의 대표 건강식. 영양 밸런스 최고.', tags: ['hearty'], mood: ['relaxed','happy','tired'], companion: ['alone','family','date'] },
+      { name: '카레라이스', emoji: '🍛', desc: '진한 카레 소스에 밥을 곁들인 일본식 커리. 온 가족 인기 메뉴.', tags: ['hearty'], mood: ['tired','relaxed','happy'], companion: ['alone','family'] },
+      { name: '덮밥 (규동)', emoji: '🍚', desc: '달콤짭짤한 소고기를 밥 위에 올린 일본식 덮밥. 빠르고 든든합니다.', tags: ['hearty','meat'], mood: ['tired','sad'], companion: ['alone','friends'] },
+      { name: '순대국밥', emoji: '🥣', desc: '돼지 내장과 순대를 넣은 진한 국밥. 속이 확 풀리는 서민의 맛.', tags: ['hearty','soup','meat'], mood: ['tired','stressed','sad'], companion: ['alone','work'] },
+      { name: '오므라이스', emoji: '🍳', desc: '부드러운 달걀로 감싼 볶음밥에 케첩 소스. 남녀노소 모두에게 사랑받는 메뉴.', tags: ['hearty'], mood: ['happy','sad','relaxed'], companion: ['alone','date','family'] },
+      { name: '갈비탕', emoji: '🍖', desc: '소갈비를 푹 고아낸 진한 국물. 보양식으로도 손색없는 든든한 한 그릇.', tags: ['hearty','soup','meat'], mood: ['tired','sad','relaxed'], companion: ['family','alone','date'] },
+      { name: '부대찌개', emoji: '🫕', desc: '햄, 소시지, 라면, 떡 등을 넣고 끓인 얼큰한 찌개. 함께 나눠먹는 재미.', tags: ['hearty','spicy','soup'], mood: ['happy','stressed'], companion: ['friends','family','work'] },
     ];
 
-    // Render options
-    function renderOptions(containerId, items, stateKey, nextStep) {
+    // ===== FORTUNE MESSAGES =====
+    const fortunes = {
+      happy_spicy: '기쁜 날의 매운맛은 행복을 두 배로 만들어요. 오늘 밤, 불꽃 같은 한 끼가 기다리고 있어요!',
+      happy_soup: '따뜻한 국물 한 모금에 오늘의 기쁨이 더 오래 남을 거예요. 마음까지 포근해지는 저녁이에요.',
+      happy_meat: '기분 좋은 날엔 고기 앞에서 더 행복해지는 법이죠. 별들이 풍성한 저녁을 예언합니다!',
+      happy_noodle: '후루룩 넘기는 면 한 가닥에 오늘의 즐거움을 담아보세요. 행복한 면치기 운이에요!',
+      happy_light: '가볍지만 특별한 한 끼, 오늘의 기쁨에 날개를 달아줄 거예요.',
+      happy_hearty: '든든한 한 끼로 오늘의 좋은 기운을 내일까지 이어가세요. 풍요의 별이 빛나요!',
+      sad_spicy: '매운맛이 눈물을 대신 흘려줄 거예요. 한 입 먹으면 어느새 울다 웃게 될 거예요.',
+      sad_soup: '따뜻한 국물이 당신의 마음을 살며시 안아줄 거예요. 오늘은 스스로를 토닥여주세요.',
+      sad_meat: '슬플 땐 고기가 최고의 위로예요. 씹을수록 마음이 단단해질 거예요.',
+      sad_noodle: '국수처럼 길고 긴 인생, 오늘의 우울은 곧 지나갈 거예요. 한 그릇의 위로를 드릴게요.',
+      sad_light: '가벼운 음식으로 무거운 마음을 내려놓아 보세요. 내일은 분명 더 좋은 날이에요.',
+      sad_hearty: '든든한 한 끼가 빈 마음을 채워줄 거예요. 배부르면 세상이 달라 보이는 법이니까요.',
+      tired_spicy: '매운맛의 아드레날린이 지친 몸을 깨워줄 거예요. 잠들기 전 마지막 불꽃을!',
+      tired_soup: '따끈한 국물 한 그릇이면 하루의 피로가 녹아내릴 거예요. 오늘 밤은 푹 쉬어요.',
+      tired_meat: '지친 하루, 고기 한 점이 최고의 보약이에요. 별들이 원기회복을 점쳐줍니다.',
+      tired_noodle: '후루룩 먹기 좋은 면 한 그릇, 피곤한 날일수록 간편하고 맛있는 게 최고예요.',
+      tired_light: '가볍게 먹고 일찍 쉬세요. 오늘의 별은 당신의 휴식을 응원하고 있어요.',
+      tired_hearty: '든든히 먹어야 내일 힘이 나요. 오늘의 운세가 푸짐한 보양을 처방합니다!',
+      stressed_spicy: '스트레스는 매운맛으로 태워버리세요! 한 입에 잡생각이 사라질 거예요.',
+      stressed_soup: '보글보글 끓는 소리가 마음을 진정시켜 줄 거예요. 깊은 숨 한 번, 따뜻한 국물 한 모금.',
+      stressed_meat: '고기를 씹으면 스트레스가 녹아요. 오늘 밤, 구워지는 소리에 마음을 맡겨보세요.',
+      stressed_noodle: '면을 후루룩 넘기는 그 순간만큼은 아무 걱정 없을 거예요. 한 그릇의 해방을!',
+      stressed_light: '가볍게 먹고 머릿속도 가볍게. 별자리가 심플한 저녁을 추천합니다.',
+      stressed_hearty: '든든하게 배를 채우면 마음의 여유가 생겨요. 스트레스엔 포만감이 약이에요.',
+      relaxed_spicy: '여유로운 저녁에 살짝 자극적인 맛, 일상에 작은 모험을 더해보세요!',
+      relaxed_soup: '편안한 마음에 따뜻한 국물이면 완벽한 저녁이에요. 소확행의 별이 빛납니다.',
+      relaxed_meat: '느긋하게 고기를 구워 먹는 저녁, 이보다 더 좋을 순 없어요. 여유의 별이 반짝!',
+      relaxed_noodle: '편안한 저녁, 좋아하는 면 한 그릇이면 세상 부러울 것 없어요.',
+      relaxed_light: '가볍고 건강하게, 오늘의 여유를 맛으로 마무리해 보세요. 별이 미소짓네요.',
+      relaxed_hearty: '여유로운 저녁엔 든든한 한 끼로 내일을 준비하세요. 풍요의 운이 함께해요.',
+    };
+
+    const menuFortunes = [
+      '이 메뉴와의 만남은 운명이에요',
+      '오늘 이 메뉴를 먹으면 좋은 일이 생길 거예요',
+      '별이 이 메뉴를 가리키고 있어요',
+      '당신의 미각이 기뻐할 선택이에요',
+      '이 한 끼가 내일의 에너지가 될 거예요',
+      '우주가 당신에게 보내는 맛의 선물이에요',
+      '오늘의 행운 메뉴, 후회 없을 거예요',
+    ];
+
+    // ===== RENDER TAROT CARDS =====
+    function renderTarot(containerId, items, stateKey, nextStep, msgId) {
       const container = document.getElementById(containerId);
       items.forEach(item => {
         const card = document.createElement('div');
-        card.className = 'option-card';
+        card.className = 'tarot-card';
         card.innerHTML = `
-          <span class="option-emoji">${item.emoji}</span>
-          <span class="option-label">${item.label}</span>
+          <div class="tarot-back">
+            <div class="tarot-back-symbol">${item.back}</div>
+            <div class="tarot-back-text">TAROT</div>
+          </div>
+          <div class="tarot-front">
+            <span class="tarot-front-emoji">${item.emoji}</span>
+            <span class="tarot-front-label">${item.label}</span>
+          </div>
         `;
         card.addEventListener('click', () => {
           state[stateKey] = item.key;
-          container.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+          container.querySelectorAll('.tarot-card').forEach(c => c.classList.remove('selected'));
           card.classList.add('selected');
-          setTimeout(() => goTo(nextStep), 300);
+
+          if (stateKey === 'mood' && msgId) {
+            document.getElementById(msgId).textContent = moodMessages[item.key];
+          }
+
+          setTimeout(() => {
+            if (nextStep === 'result') {
+              goTo('loading');
+            } else {
+              goTo(nextStep);
+            }
+          }, 500);
         });
         container.appendChild(card);
       });
     }
 
-    renderOptions('options-mood', moods, 'mood', 2);
-    renderOptions('options-food', foods, 'food', 3);
-    renderOptions('options-companion', companions, 'companion', 'result');
+    renderTarot('options-mood', moods, 'mood', 2, 'moodMsg1');
+    renderTarot('options-food', foods, 'food', 3, null);
+    renderTarot('options-companion', companions, 'companion', 'result', null);
 
-    // Navigation
+    // ===== NAVIGATION =====
     function goTo(step) {
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       const bar = document.getElementById('progressBar');
@@ -461,81 +736,130 @@
       if (step === 0) {
         document.getElementById('screen-intro').classList.add('active');
         bar.style.width = '0%';
+      } else if (step === 'loading') {
+        document.getElementById('screen-loading').classList.add('active');
+        bar.style.width = '90%';
+        setTimeout(() => {
+          showResult();
+          document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+          document.getElementById('screen-result').classList.add('active');
+          bar.style.width = '100%';
+        }, 2500);
       } else if (step === 'result') {
-        showResult();
-        document.getElementById('screen-result').classList.add('active');
-        bar.style.width = '100%';
+        goTo('loading');
       } else {
         document.getElementById(`screen-${step}`).classList.add('active');
         bar.style.width = `${(step / 3) * 100}%`;
+        // Show mood message on step 2
+        if (step === 2 && state.mood) {
+          document.getElementById('moodMsg2').textContent = moodMessages[state.mood];
+        }
+        if (step === 3 && state.mood) {
+          document.getElementById('moodMsg3').textContent = moodMessages[state.mood];
+        }
       }
     }
 
-    // Recommendation logic
+    // ===== RESULT =====
     function showResult() {
       const { mood, food, companion } = state;
 
-      // Score each menu
-      const scored = menus.map(m => {
-        let score = 0;
-        if (m.tags.includes(food)) score += 3;
-        if (m.mood.includes(mood)) score += 2;
-        if (m.companion.includes(companion)) score += 2;
-        // bonus for matching multiple tags
-        m.tags.forEach(t => { if (t === food) score += 1; });
-        // slight randomness
-        score += Math.random() * 1.5;
-        return { ...m, score };
-      });
+      // Fortune message
+      const fKey = `${mood}_${food}`;
+      const fortuneMsg = fortunes[fKey] || '오늘의 별이 당신에게 맛있는 저녁을 선물합니다.';
+      document.getElementById('fortuneMsg').textContent = fortuneMsg;
 
-      scored.sort((a, b) => b.score - a.score);
-      const top = scored.slice(0, 4);
+      // Luck score
+      const baseLuck = 60 + Math.floor(Math.random() * 35);
+      document.getElementById('luckLabel').textContent = `오늘의 저녁 행운 지수: ${baseLuck}점`;
+      document.getElementById('luckBar').style.width = '0%';
+      setTimeout(() => {
+        document.getElementById('luckBar').style.width = `${baseLuck}%`;
+      }, 300);
 
-      // Labels for display
+      // Tags
       const moodLabel = moods.find(m => m.key === mood);
       const foodLabel = foods.find(f => f.key === food);
       const companionLabel = companions.find(c => c.key === companion);
-
-      document.getElementById('resultSub').textContent =
-        `${moodLabel.emoji} ${moodLabel.label} + ${foodLabel.emoji} ${foodLabel.label} + ${companionLabel.emoji} ${companionLabel.label} 조합으로 추천!`;
-
-      const tagsEl = document.getElementById('resultTags');
-      tagsEl.innerHTML = `
+      document.getElementById('resultTags').innerHTML = `
         <span class="result-tag">${moodLabel.emoji} ${moodLabel.label}</span>
         <span class="result-tag">${foodLabel.emoji} ${foodLabel.label}</span>
         <span class="result-tag">${companionLabel.emoji} ${companionLabel.label}</span>
       `;
 
-      const reasons = {
-        happy: '기분 좋은 날에 딱 어울리는',
-        sad: '우울한 기분을 달래줄',
-        tired: '지친 몸에 힘을 주는',
-        stressed: '스트레스를 날려줄',
-        relaxed: '편안한 저녁에 어울리는'
-      };
+      // Score menus
+      const scored = menus.map(m => {
+        let score = 0;
+        if (m.tags.includes(food)) score += 3;
+        if (m.mood.includes(mood)) score += 2;
+        if (m.companion.includes(companion)) score += 2;
+        m.tags.forEach(t => { if (t === food) score += 1; });
+        score += Math.random() * 1.5;
+        return { ...m, score };
+      });
+      scored.sort((a, b) => b.score - a.score);
+      const top = scored.slice(0, 3);
 
+      // Render cards
       const cardsEl = document.getElementById('resultCards');
       cardsEl.innerHTML = '';
       top.forEach((m, i) => {
+        const mFortune = menuFortunes[Math.floor(Math.random() * menuFortunes.length)];
         const card = document.createElement('div');
-        card.className = 'menu-card';
-        card.style.animationDelay = `${i * 0.1}s`;
+        card.className = 'menu-tarot';
         card.innerHTML = `
-          <div class="menu-card-emoji">${m.emoji}</div>
-          <div class="menu-card-name">${m.name}</div>
-          <div class="menu-card-desc">${m.desc}</div>
-          <div class="menu-card-reason">💡 ${reasons[mood]} 메뉴</div>
+          <div class="menu-tarot-back">
+            <div class="menu-tarot-back-icon">🃏</div>
+            <div class="menu-tarot-back-num">CARD ${['I','II','III'][i]}</div>
+          </div>
+          <div class="menu-tarot-front">
+            <div class="mtf-emoji">${m.emoji}</div>
+            <div class="mtf-name">${m.name}</div>
+            <div class="mtf-desc">${m.desc}</div>
+            <div class="mtf-fortune">🔮 ${mFortune}</div>
+          </div>
         `;
         cardsEl.appendChild(card);
+        setTimeout(() => card.classList.add('flipped'), 400 + i * 600);
       });
     }
 
-    // Reset
+    // ===== SHARE =====
+    function share() {
+      const { mood, food, companion } = state;
+      const moodLabel = moods.find(m => m.key === mood);
+      const foodLabel = foods.find(f => f.key === food);
+      const companionLabel = companions.find(c => c.key === companion);
+      const fKey = `${mood}_${food}`;
+      const fortune = fortunes[fKey] || '';
+      const luck = document.getElementById('luckLabel').textContent;
+
+      const text = `🔮 오늘의 저녁 운세 🔮
+
+${moodLabel.emoji} ${moodLabel.label} + ${foodLabel.emoji} ${foodLabel.label} + ${companionLabel.emoji} ${companionLabel.label}
+
+"${fortune}"
+
+${luck}
+
+👉 나도 점쳐보기: ${location.href}`;
+
+      navigator.clipboard.writeText(text).then(() => {
+        const toast = document.getElementById('shareToast');
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2500);
+      });
+    }
+
+    // ===== RESET =====
     function reset() {
       state.mood = null;
       state.food = null;
       state.companion = null;
-      document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+      document.querySelectorAll('.tarot-card').forEach(c => c.classList.remove('selected'));
+      ['moodMsg1','moodMsg2','moodMsg3'].forEach(id => {
+        document.getElementById(id).innerHTML = '&nbsp;';
+      });
       goTo(0);
     }
   </script>
